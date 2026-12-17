@@ -34,6 +34,9 @@ def load_detector():
         base_options=mp.tasks.BaseOptions(model_asset_buffer=MODEL.read_bytes()),
         running_mode=vision.RunningMode.VIDEO,
         num_hands=2,
+        min_hand_detection_confidence=0.3,
+        min_hand_presence_confidence=0.3,
+        min_tracking_confidence=0.3,
     )
     return vision.HandLandmarker.create_from_options(options)
 

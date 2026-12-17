@@ -10,4 +10,4 @@ AUTO_ACCELERATE = True  # mutthi = gaadi aage. Game khud accelerate karta hai to
 
 DEAD_ZONE = 8           # itne degree tak gaadi seedhi
 FULL_LOCK = 40          # itne degree par full turn
-GRACE_SECONDS = 0.25    # haath pal bhar na dikhe tab bhi keys pakde rakho
+GRACE_SECONDS = 0.4    # haath pal bhar na dikhe tab bhi keys pakde rakho (optimized for low lighting)
