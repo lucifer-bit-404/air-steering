@@ -41,12 +41,34 @@ def load_detector():
     return vision.HandLandmarker.create_from_options(options)
 
 
-def draw_wheel(frame, left, right, color):
+def draw_wheel(frame, left, right, color, angle=0.0):
     cx, cy = (left[0] + right[0]) // 2, (left[1] + right[1]) // 2
-    bottom = (cx - (right[1] - left[1]) // 2, cy + (right[0] - left[0]) // 2)
-    cv2.circle(frame, (cx, cy), int(math.dist(left, right) / 2), color, 8)
+    radius = int(math.dist(left, right) / 2)
+    if radius < 10:
+        return
+
+    # Advanced Sci-Fi HUD Outer & Inner Rings
+    cv2.circle(frame, (cx, cy), radius, color, 6, cv2.LINE_AA)
+    cv2.circle(frame, (cx, cy), max(radius - 12, 5), (100, 100, 100), 2, cv2.LINE_AA)
+
+    # Geometric Steering Yoke Spokes
+    bottom = (int(cx - (right[1] - left[1]) * 0.5), int(cy + (right[0] - left[0]) * 0.5))
     for end in (left, right, bottom):
-        cv2.line(frame, (cx, cy), end, color, 5)
+        cv2.line(frame, (cx, cy), end, color, 4, cv2.LINE_AA)
+        cv2.line(frame, (cx, cy), end, (255, 255, 255), 1, cv2.LINE_AA)
+
+    # Rotating Center Cockpit HUD Reticle
+    rad = math.radians(angle)
+    reticle_size = 18
+    p1 = (int(cx + reticle_size * math.cos(rad)), int(cy + reticle_size * math.sin(rad)))
+    p2 = (int(cx - reticle_size * math.cos(rad)), int(cy - reticle_size * math.sin(rad)))
+    cv2.line(frame, p1, p2, (0, 255, 255), 2, cv2.LINE_AA)
+    cv2.circle(frame, (cx, cy), 8, color, 2, cv2.LINE_AA)
+
+    # Hand Grip Target Brackets
+    for pt in (left, right):
+        cv2.circle(frame, pt, 12, (255, 255, 255), 2, cv2.LINE_AA)
+        cv2.circle(frame, pt, 4, color, -1, cv2.LINE_AA)
 
 
 def main():
@@ -85,7 +107,7 @@ def main():
             keys.drive(mode if active else None, angle)
 
             if wheel:
-                draw_wheel(frame, wheel[0], wheel[1], COLORS[mode])
+                draw_wheel(frame, wheel[0], wheel[1], COLORS[mode], wheel[2])
             text = f"{'ON' if active else 'PAUSED (F8)'} | {mode or 'NO INPUT'} | {angle:+.0f}"
             cv2.putText(frame, text, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, COLORS[mode], 2)
             cv2.imshow(TITLE, cv2.resize(frame, None, fx=1.0, fy=1.0))
