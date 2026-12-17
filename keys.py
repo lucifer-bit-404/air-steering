@@ -35,3 +35,15 @@ class Keys:
         else:
             self.pulse = 0.0
         self.hold(wanted)
+
+    def paddles(self, action):
+        wanted = set()
+        if action == "BRAKE":
+            wanted.add(config.KEY_BRAKE)
+        elif action == "DRIVE" and config.AUTO_ACCELERATE:
+            wanted.add(config.KEY_ACCEL)
+        elif action == "TURN_RIGHT":
+            wanted.add(config.KEY_RIGHT)  # D
+        elif action == "TURN_LEFT":
+            wanted.add(config.KEY_LEFT)   # A
+        self.hold(wanted)

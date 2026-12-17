@@ -12,7 +12,7 @@ import cv2
 import mediapipe as mp
 
 import config
-from gestures import read_wheel
+from gestures import read_steering, read_paddles
 from keys import Keys
 
 MODEL = Path(__file__).with_name("hand_landmarker.task")
@@ -21,6 +21,19 @@ MODEL_URL = ("https://storage.googleapis.com/mediapipe-models/hand_landmarker/"
 TITLE = "Air Steering"
 COLORS = {"DRIVE": (0, 220, 0), "BRAKE": (0, 0, 255), None: (160, 160, 160)}
 F8 = 0x77
+
+# Global Mode Selector state ("STEERING" or "PADDLES")
+current_mode = "STEERING"
+
+
+def mouse_callback(event, x, y, flags, param):
+    global current_mode
+    if event == cv2.EVENT_LBUTTONDOWN:
+        # Clickable mode buttons at the top of the window
+        if 30 <= x <= 180 and 15 <= y <= 55:
+            current_mode = "STEERING"
+        elif 200 <= x <= 350 and 15 <= y <= 55:
+            current_mode = "PADDLES"
 
 
 def load_detector():
@@ -71,11 +84,26 @@ def draw_wheel(frame, left, right, color, angle=0.0):
         cv2.circle(frame, pt, 4, color, -1, cv2.LINE_AA)
 
 
+def draw_ui(frame, mode, active):
+    # Steering Mode Button
+    s_color = (0, 200, 0) if mode == "STEERING" else (70, 70, 70)
+    cv2.rectangle(frame, (30, 15), (180, 55), s_color, -1)
+    cv2.putText(frame, "STEERING", (42, 42), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+
+    # Paddles Mode Button
+    p_color = (0, 200, 0) if mode == "PADDLES" else (70, 70, 70)
+    cv2.rectangle(frame, (200, 15), (350, 55), p_color, -1)
+    cv2.putText(frame, "PADDLES", (225, 42), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+
+
 def main():
     detector = load_detector()
     camera = cv2.VideoCapture(config.CAMERA_INDEX, cv2.CAP_DSHOW)
     if not camera.isOpened():
         raise SystemExit("Camera nahi khula. config.py mein CAMERA_INDEX badlo.")
+
+    cv2.namedWindow(TITLE)
+    cv2.setMouseCallback(TITLE, mouse_callback)
 
     keys = Keys()
     active = f8_was = False
@@ -92,24 +120,46 @@ def main():
             stamp = max(stamp + 1, int((now - start) * 1000))
             image = mp.Image(image_format=mp.ImageFormat.SRGB,
                              data=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
-            wheel = read_wheel(detector.detect_for_video(image, stamp), width, height)
-
-            if wheel and wheel[3]:
-                angle = wheel[2] if mode is None else 0.4 * angle + 0.6 * wheel[2]
-                mode, last_seen = wheel[3], now
-            elif now - last_seen > config.GRACE_SECONDS:
-                mode = None
+            
+            result = detector.detect_for_video(image, stamp)
 
             f8 = bool(ctypes.windll.user32.GetAsyncKeyState(F8) & 0x8000)
             if f8 and not f8_was:
                 active = not active
             f8_was = f8
-            keys.drive(mode if active else None, angle)
 
-            if wheel:
-                draw_wheel(frame, wheel[0], wheel[1], COLORS[mode], wheel[2])
-            text = f"{'ON' if active else 'PAUSED (F8)'} | {mode or 'NO INPUT'} | {angle:+.0f}"
-            cv2.putText(frame, text, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, COLORS[mode], 2)
+            if current_mode == "STEERING":
+                wheel = read_steering(result, width, height)
+                if wheel and wheel[3]:
+                    angle = wheel[2] if mode is None else 0.4 * angle + 0.6 * wheel[2]
+                    mode, last_seen = wheel[3], now
+                elif now - last_seen > config.GRACE_SECONDS:
+                    mode = None
+
+                keys.drive(mode if active else None, angle)
+
+                if wheel:
+                    draw_wheel(frame, wheel[0], wheel[1], COLORS[mode], wheel[2])
+                status_text = f"{'ON' if active else 'PAUSED (F8)'} [STEERING] | {mode or 'NO INPUT'} | {angle:+.0f}"
+            else:
+                paddles_data = read_paddles(result, width, height)
+                action = paddles_data[2] if paddles_data else None
+                if action:
+                    last_seen = now
+                elif now - last_seen > config.GRACE_SECONDS:
+                    action = None
+
+                keys.paddles(action if active else None)
+
+                if paddles_data:
+                    l_pt, r_pt, act = paddles_data
+                    cv2.circle(frame, l_pt, 22, (255, 0, 255), 3, cv2.LINE_AA)
+                    cv2.circle(frame, r_pt, 22, (255, 0, 255), 3, cv2.LINE_AA)
+                    cv2.line(frame, l_pt, r_pt, (255, 0, 255), 2, cv2.LINE_AA)
+                status_text = f"{'ON' if active else 'PAUSED (F8)'} [PADDLES] | ACTION: {action or 'NO INPUT'}"
+
+            draw_ui(frame, current_mode, active)
+            cv2.putText(frame, status_text, (10, 85), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
             cv2.imshow(TITLE, cv2.resize(frame, None, fx=1.0, fy=1.0))
             cv2.setWindowProperty(TITLE, cv2.WND_PROP_TOPMOST, 1)
             if cv2.waitKey(1) & 0xFF == ord("q") or cv2.getWindowProperty(TITLE, cv2.WND_PROP_VISIBLE) < 1:
