@@ -88,7 +88,7 @@ def main():
                 draw_wheel(frame, wheel[0], wheel[1], COLORS[mode])
             text = f"{'ON' if active else 'PAUSED (F8)'} | {mode or 'NO INPUT'} | {angle:+.0f}"
             cv2.putText(frame, text, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, COLORS[mode], 2)
-            cv2.imshow(TITLE, cv2.resize(frame, None, fx=0.6, fy=0.6))
+            cv2.imshow(TITLE, cv2.resize(frame, None, fx=1.0, fy=1.0))
             cv2.setWindowProperty(TITLE, cv2.WND_PROP_TOPMOST, 1)
             if cv2.waitKey(1) & 0xFF == ord("q") or cv2.getWindowProperty(TITLE, cv2.WND_PROP_VISIBLE) < 1:
                 break
