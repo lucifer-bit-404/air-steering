@@ -12,7 +12,6 @@ VK_MAP = {
 class Keys:
     def __init__(self):
         self.down = set()
-        self.pulse = 0.0
 
     def _send_key(self, key, press=True):
         vk = VK_MAP.get(str(key).lower(), 0)
@@ -30,26 +29,24 @@ class Keys:
     def drive(self, mode, angle):
         wanted = set()
         if mode == "BRAKE":
-            wanted.add(config.KEY_BRAKE)
+            wanted.add(config.KEY_BRAKE)  # S
         elif mode == "DRIVE" and config.AUTO_ACCELERATE:
-            wanted.add(config.KEY_ACCEL)
+            wanted.add(config.KEY_ACCEL)  # W
 
-        strength = (abs(angle) - config.DEAD_ZONE) / (config.FULL_LOCK - config.DEAD_ZONE)
-        if mode and strength > 0:
-            self.pulse += min(strength, 1.0)
-            if self.pulse >= 1:
-                self.pulse -= 1
-                wanted.add(config.KEY_RIGHT if angle > 0 else config.KEY_LEFT)
-        else:
-            self.pulse = 0.0
+        if mode == "DRIVE":
+            if angle < -config.DEAD_ZONE:
+                wanted.add(config.KEY_LEFT)   # A (anticlockwise)
+            elif angle > config.DEAD_ZONE:
+                wanted.add(config.KEY_RIGHT)  # D (clockwise)
+
         self.hold(wanted)
 
     def paddles(self, action):
         wanted = set()
         if action == "BRAKE":
-            wanted.add(config.KEY_BRAKE)
+            wanted.add(config.KEY_BRAKE)  # S
         elif action == "DRIVE" and config.AUTO_ACCELERATE:
-            wanted.add(config.KEY_ACCEL)
+            wanted.add(config.KEY_ACCEL)  # W
         elif action == "TURN_RIGHT":
             wanted.add(config.KEY_RIGHT)  # D
         elif action == "TURN_LEFT":
