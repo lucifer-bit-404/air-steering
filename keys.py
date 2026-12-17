@@ -19,6 +19,17 @@ KEY_INFO = {
 }
 
 
+class MouseInput(ctypes.Structure):
+    _fields_ = [
+        ("dx", ctypes.c_long),
+        ("dy", ctypes.c_long),
+        ("mouseData", ctypes.c_ulong),
+        ("dwFlags", ctypes.c_ulong),
+        ("time", ctypes.c_ulong),
+        ("dwExtraInfo", ctypes.POINTER(ctypes.c_ulong))
+    ]
+
+
 class KeyboardInput(ctypes.Structure):
     _fields_ = [
         ("wVk", ctypes.c_ushort),
@@ -29,8 +40,20 @@ class KeyboardInput(ctypes.Structure):
     ]
 
 
+class HardwareInput(ctypes.Structure):
+    _fields_ = [
+        ("uMsg", ctypes.c_ulong),
+        ("wParamL", ctypes.c_short),
+        ("wParamH", ctypes.c_ushort)
+    ]
+
+
 class InputUnion(ctypes.Union):
-    _fields_ = [("ki", KeyboardInput)]
+    _fields_ = [
+        ("ki", KeyboardInput),
+        ("mi", MouseInput),
+        ("hi", HardwareInput)
+    ]
 
 
 class Input(ctypes.Structure):
@@ -52,9 +75,11 @@ class Keys:
         # KEYEVENTF_SCANCODE = 0x0008, KEYEVENTF_KEYUP = 0x0002
         flags = 0x0008 if press else (0x0008 | 0x0002)
 
-        ii = InputUnion()
-        ii.ki = KeyboardInput(wVk=vk, wScan=scan, dwFlags=flags, time=0, dwExtraInfo=None)
-        x = Input(type=1, ii=ii)
+        x = Input()
+        x.type = 1
+        x.ii.ki.wVk = vk
+        x.ii.ki.wScan = scan
+        x.ii.ki.dwFlags = flags
         SendInput(1, ctypes.byref(x), ctypes.sizeof(x))
 
     def hold(self, wanted):
