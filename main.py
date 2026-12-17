@@ -106,7 +106,8 @@ def main():
     cv2.setMouseCallback(TITLE, mouse_callback)
 
     keys = Keys()
-    active = f8_was = False
+    active = True  # Default to ON state immediately
+    f8_was = False
     mode, angle, last_seen, stamp = None, 0.0, 0.0, 0
     start = time.monotonic()
     try:

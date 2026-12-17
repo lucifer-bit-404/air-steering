@@ -83,6 +83,11 @@ class Keys:
         SendInput(1, ctypes.byref(x), ctypes.sizeof(x))
 
     def hold(self, wanted):
+        if wanted != self.down:
+            if wanted:
+                print(f"[INPUT SENT] Keys Pressed: {list(wanted)}")
+            else:
+                print("[INPUT RELEASED] All Keys Released")
         for key in self.down - wanted:
             self._send_input(key, press=False)
         for key in wanted - self.down:
